@@ -1,0 +1,15 @@
+{
+  "name": "arblens-terminal",
+  "version": "1.0.0",
+  "description": "ArbLens Terminal — Cross-DEX Long-Tail Spread, Price-Impact & Smart Order-Routing Simulator powered by CoinGecko & GeckoTerminal Data",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/trading.test.mjs"
+  },
+  "devDependencies": {
+    "vite": "^6.2.0"
+  }
+}

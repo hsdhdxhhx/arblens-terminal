@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ArbLens Terminal — Cross-DEX Spread & Smart Order-Routing Simulator</title>
+    <meta
+      name="description"
+      content="Institutional-grade Solana Cross-DEX Spread Scanner, Constant-Product AMM Price-Impact Analyzer, and Optimal Multi-Pool Split-Route Simulator powered by CoinGecko & GeckoTerminal data."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div class="terminal-shell">
+      <!-- Top Institutional Header Bar -->
+      <header class="topbar">
+        <div class="brand-group">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <rect x="2" y="2" width="20" height="20" rx="5" stroke="#10b981" stroke-width="1.8" />
+              <path d="M6 16L10 11L13.5 13.5L18 7.5" stroke="#06b6d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="18" cy="7.5" r="2" fill="#10b981" />
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">
+              ArbLens <span class="brand-tag">TERMINAL</span>
+            </div>
+            <div class="brand-subtitle">
+              Cross-DEX Long-Tail Spread, AMM Price-Impact &amp; Smart Split-Route Simulator · CoinGecko + GeckoTerminal
+            </div>
+          </div>
+        </div>
+
+        <div class="topbar-controls">
+          <div class="ticker-chip" id="solTicker">
+            <span class="ticker-label">SOL/USD</span>
+            <span class="ticker-value mono" id="solSpotValue">$186.42</span>
+          </div>
+          <div class="status-pill" id="dataSourcePill" title="Current market feed status">
+            <span class="status-dot"></span>
+            <span id="dataSourceText">INITIALIZING</span>
+          </div>
+          <button class="btn btn-secondary" id="refreshBtn" type="button" title="Refresh live GeckoTerminal & CoinGecko pools">
+            ↻ Refresh
+          </button>
+          <button class="btn btn-accent-outline" id="openApiDrawerBtn" type="button">
+            🔑 API Key
+          </button>
+        </div>
+      </header>
+
+      <!-- KPI Strip -->
+      <section class="kpi-strip" aria-label="Market overview metrics">
+        <div class="kpi-card">
+          <div class="kpi-label">Multi-DEX Assets</div>
+          <div class="kpi-value mono" id="kpiAssets">—</div>
+          <div class="kpi-sub" id="kpiPools">— active Solana pools</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Top Gross Spread</div>
+          <div class="kpi-value mono text-emerald" id="kpiTopSpread">—</div>
+          <div class="kpi-sub" id="kpiTopSpreadAsset">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Best Net Arb Edge</div>
+          <div class="kpi-value mono text-cyan" id="kpiBestNetEdge">—</div>
+          <div class="kpi-sub" id="kpiBestNetEdgeSub">After DEX + priority fees</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Max Split-Route Savings</div>
+          <div class="kpi-value mono text-amber" id="kpiBestSplitSave">—</div>
+          <div class="kpi-sub" id="kpiBestSplitSaveSub">vs. best single-pool fill</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Monitored Liquidity</div>
+          <div class="kpi-value mono" id="kpiTotalLiquidity">—</div>
+          <div class="kpi-sub" id="kpiLastUpdated">Updated —</div>
+        </div>
+      </section>
+
+      <!-- Main Dual-Pane Trading Workspace -->
+      <main class="workspace-grid">
+        <!-- Left Pane: Cross-DEX Spread & Arbitrage Scanner -->
+        <section class="panel scanner-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Cross-DEX Spread &amp; Arbitrage Scanner</h2>
+              <p class="panel-desc">
+                Solana long-tail tokens aggregated across Raydium, Orca, Meteora &amp; PumpSwap
+              </p>
+            </div>
+            <div class="scanner-size-wrap">
+              <label for="scannerSizeSelect" class="micro-label">Eval Size</label>
+              <select id="scannerSizeSelect" class="select-input mono">
+                <option value="5000">$5,000</option>
+                <option value="10000" selected>$10,000</option>
+                <option value="25000">$25,000</option>
+                <option value="50000">$50,000</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <input
+              type="search"
+              id="searchInput"
+              class="text-input"
+              placeholder="Filter symbol or token (e.g. WIF, FARTCOIN, AI16Z)..."
+              aria-label="Filter tokens"
+            />
+            <div class="dex-filter-group" id="dexFilters" role="group" aria-label="Filter by DEX">
+              <button class="pill-btn active" data-dex="ALL" type="button">All DEXes</button>
+              <button class="pill-btn" data-dex="Raydium" type="button">Raydium</button>
+              <button class="pill-btn" data-dex="Orca" type="button">Orca</button>
+              <button class="pill-btn" data-dex="Meteora" type="button">Meteora</button>
+              <button class="pill-btn" data-dex="PumpSwap" type="button">PumpSwap</button>
+            </div>
+            <div class="sort-wrap">
+              <label for="sortSelect" class="micro-label">Sort</label>
+              <select id="sortSelect" class="select-input">
+                <option value="grossSpreadBps">Gross Spread (bps)</option>
+                <option value="netProfitUsd">Net Edge (USD)</option>
+                <option value="splitBpsSaved">Split Savings (bps)</option>
+                <option value="totalLiquidityUsd">Total Liquidity</option>
+                <option value="totalVolume24hUsd">24h Volume</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="scanner-table">
+              <thead>
+                <tr>
+                  <th>Asset</th>
+                  <th>Best Buy Pool</th>
+                  <th>Best Sell Pool</th>
+                  <th class="num">Gross Spread</th>
+                  <th class="num">Net Arb Edge</th>
+                  <th class="num">Split Save</th>
+                  <th class="num">Liquidity</th>
+                </tr>
+              </thead>
+              <tbody id="scannerTableBody">
+                <tr>
+                  <td colspan="7" class="empty-cell">Loading cross-DEX Solana pools...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Right Pane: Interactive Split-Route & Slippage Simulator -->
+        <section class="panel simulator-panel">
+          <div class="panel-header">
+            <div>
+              <div class="sim-title-row">
+                <h2 id="simAssetTitle">Select an Asset</h2>
+                <span class="badge badge-neutral mono" id="simPoolCountBadge">— pools</span>
+                <span class="badge mono" id="simChangeBadge">—</span>
+              </div>
+              <p class="panel-desc" id="simAssetSubtitle">
+                Constant-Product AMM (dx / (x + dx)) · Convex KKT Split-Route Optimizer
+              </p>
+            </div>
+            <div class="mode-tabs" role="tablist">
+              <button class="tab-btn active" id="tabSplit" data-mode="split" type="button" role="tab">
+                Split-Route Buy
+              </button>
+              <button class="tab-btn" id="tabArb" data-mode="arb" type="button" role="tab">
+                Cross-DEX Arb
+              </button>
+            </div>
+          </div>
+
+          <!-- Interactive Order Sizing Controls -->
+          <div class="sim-controls-card">
+            <div class="sim-control-row">
+              <div class="control-block grow">
+                <div class="control-label-row">
+                  <label for="tradeSizeInput" class="micro-label">Order Size (USD)</label>
+                  <div class="preset-chips">
+                    <button class="chip-btn" data-size="2500" type="button">$2.5k</button>
+                    <button class="chip-btn" data-size="10000" type="button">$10k</button>
+                    <button class="chip-btn" data-size="25000" type="button">$25k</button>
+                    <button class="chip-btn" data-size="50000" type="button">$50k</button>
+                    <button class="chip-btn" data-size="100000" type="button">$100k</button>
+                  </div>
+                </div>
+                <div class="size-input-group">
+                  <input
+                    type="range"
+                    id="tradeSizeSlider"
+                    min="1000"
+                    max="100000"
+                    step="500"
+                    value="25000"
+                    aria-label="Order size slider"
+                  />
+                  <div class="currency-box">
+                    <span>$</span>
+                    <input
+                      type="number"
+                      id="tradeSizeInput"
+                      min="250"
+                      max="250000"
+                      step="250"
+                      value="25000"
+                      class="mono"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div class="control-block priority-block">
+                <label for="priorityFeeInput" class="micro-label">Solana Priority Fee ($)</label>
+                <div class="currency-box">
+                  <span>$</span>
+                  <input
+                    type="number"
+                    id="priorityFeeInput"
+                    min="0"
+                    max="50"
+                    step="0.01"
+                    value="0.08"
+                    class="mono"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mode 1: Smart Split-Route View -->
+          <div id="splitModeView">
+            <div class="comparison-grid">
+              <div class="compare-card compare-single">
+                <div class="compare-header">
+                  <span>Best Single-Pool Fill</span>
+                  <span class="mono dex-tag" id="singleBestDex">—</span>
+                </div>
+                <div class="compare-metric mono" id="singleEffPrice">—</div>
+                <div class="compare-meta">
+                  <span>Cost vs Spot: <strong class="mono text-crimson" id="singleCostBps">—</strong></span>
+                  <span>Impact: <strong class="mono" id="singleImpactBps">—</strong></span>
+                </div>
+              </div>
+
+              <div class="compare-card compare-split">
+                <div class="compare-header">
+                  <span>ArbLens Optimal Split</span>
+                  <span class="badge badge-emerald mono" id="splitSavingsBadge">Saves — bps</span>
+                </div>
+                <div class="compare-metric mono text-emerald" id="splitEffPrice">—</div>
+                <div class="compare-meta">
+                  <span>Cost vs Spot: <strong class="mono text-emerald" id="splitCostBps">—</strong></span>
+                  <span>USD Saved: <strong class="mono text-emerald" id="splitUsdSaved">—</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Optimal Multi-Pool Allocation Bar & Breakdown -->
+            <div class="sub-card">
+              <div class="sub-card-header">
+                <h3>Optimal Multi-Pool Split Allocation</h3>
+                <span class="micro-label mono" id="splitTokensSummary">—</span>
+              </div>
+              <div class="stacked-bar" id="allocationStackedBar" aria-label="Pool allocation breakdown"></div>
+              <div class="allocation-list" id="allocationList"></div>
+            </div>
+
+            <!-- SVG Slippage Curve -->
+            <div class="sub-card">
+              <div class="sub-card-header">
+                <h3>Slippage Curve: Single-Pool vs. Optimal Split ($1k – $100k)</h3>
+                <div class="chart-legend">
+                  <span class="legend-item"><i class="dot dot-single"></i>Single-Pool</span>
+                  <span class="legend-item"><i class="dot dot-split"></i>ArbLens Split</span>
+                </div>
+              </div>
+              <div class="svg-chart-wrap" id="slippageChartContainer"></div>
+            </div>
+          </div>
+
+          <!-- Mode 2: Cross-DEX Arbitrage View -->
+          <div id="arbModeView" class="hidden">
+            <div class="arb-flow-card">
+              <div class="arb-leg">
+                <div class="micro-label">LEG 1 · BUY CHEAPEST POOL</div>
+                <div class="arb-dex-line">
+                  <span class="dex-pill" id="arbBuyDex">—</span>
+                  <span class="mono arb-price" id="arbBuyPrice">—</span>
+                </div>
+                <div class="arb-leg-meta mono" id="arbBuyMeta">—</div>
+              </div>
+              <div class="arb-arrow" aria-hidden="true">→</div>
+              <div class="arb-leg">
+                <div class="micro-label">LEG 2 · SELL HIGHEST POOL</div>
+                <div class="arb-dex-line">
+                  <span class="dex-pill" id="arbSellDex">—</span>
+                  <span class="mono arb-price" id="arbSellPrice">—</span>
+                </div>
+                <div class="arb-leg-meta mono" id="arbSellMeta">—</div>
+              </div>
+            </div>
+
+            <div class="arb-metrics-grid">
+              <div class="metric-tile">
+                <span class="micro-label">Gross Spread</span>
+                <strong class="mono" id="arbGrossSpread">—</strong>
+              </div>
+              <div class="metric-tile">
+                <span class="micro-label">2-Leg AMM Impact</span>
+                <strong class="mono text-amber" id="arbTotalImpact">—</strong>
+              </div>
+              <div class="metric-tile">
+                <span class="micro-label">DEX + Priority Fees</span>
+                <strong class="mono" id="arbTotalFees">—</strong>
+              </div>
+              <div class="metric-tile">
+                <span class="micro-label">Net Arb Profit</span>
+                <strong class="mono" id="arbNetProfit">—</strong>
+              </div>
+            </div>
+
+            <div class="optimal-arb-banner" id="optimalArbBanner">
+              <div>
+                <div class="micro-label">PEAK-PROFIT ARBITRAGE SIZE (GOLDEN-SECTION OPTIMUM)</div>
+                <div class="mono" id="optimalArbSummary">—</div>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="applyOptimalArbBtn" type="button">
+                Use Optimal Size
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Pools Table for Selected Asset -->
+          <div class="sub-card">
+            <div class="sub-card-header">
+              <h3>Pool Liquidity &amp; Fee Tiers</h3>
+              <span class="micro-label mono" id="cgRefSpotLabel">CG Ref: —</span>
+            </div>
+            <div class="mini-table-wrap">
+              <table class="mini-table">
+                <thead>
+                  <tr>
+                    <th>DEX</th>
+                    <th>Pair</th>
+                    <th class="num">Spot Price</th>
+                    <th class="num">Liquidity</th>
+                    <th class="num">24h Vol</th>
+                    <th class="num">Fee</th>
+                  </tr>
+                </thead>
+                <tbody id="assetPoolsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Paper Trade Execution Action -->
+          <div class="sim-action-bar">
+            <div class="action-hint" id="paperTradePreview">
+              Ready to simulate paper execution.
+            </div>
+            <button class="btn btn-primary" id="executePaperTradeBtn" type="button">
+              + Record Paper Trade
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <!-- Bottom Panel: Paper-Trade Execution Log -->
+      <section class="panel journal-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Paper-Trade Execution Log &amp; Session Backtest</h2>
+            <p class="panel-desc">
+              Local browser journal tracking simulated Split-Route slippage savings and Cross-DEX arbitrage P&amp;L
+            </p>
+          </div>
+          <div class="journal-actions">
+            <button class="btn btn-secondary btn-sm" id="exportCsvBtn" type="button">Export CSV</button>
+            <button class="btn btn-danger-outline btn-sm" id="clearJournalBtn" type="button">Clear Log</button>
+          </div>
+        </div>
+
+        <div class="journal-summary-strip">
+          <div class="j-stat">
+            <span class="micro-label">Trades Logged</span>
+            <strong class="mono" id="jCount">0</strong>
+          </div>
+          <div class="j-stat">
+            <span class="micro-label">Simulated Volume</span>
+            <strong class="mono" id="jVolume">$0</strong>
+          </div>
+          <div class="j-stat">
+            <span class="micro-label">Cumulative Edge / Saved</span>
+            <strong class="mono text-emerald" id="jTotalEdge">$0.00</strong>
+          </div>
+          <div class="j-stat">
+            <span class="micro-label">Win / Positive Rate</span>
+            <strong class="mono" id="jWinRate">—</strong>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="scanner-table journal-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Mode</th>
+                <th>Asset</th>
+                <th>Execution Route</th>
+                <th class="num">Size (USD)</th>
+                <th class="num">Edge / Saved (bps)</th>
+                <th class="num">Net Impact (USD)</th>
+                <th class="num">Action</th>
+              </tr>
+            </thead>
+            <tbody id="journalTableBody">
+              <tr>
+                <td colspan="8" class="empty-cell">
+                  No paper trades recorded yet. Configure a trade size above and click “Record Paper Trade”.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer class="terminal-footer">
+        <span>ArbLens Terminal · Built for Superteam Earn — Long Tail: Trading &amp; Financial Markets with CoinGecko Data</span>
+        <span>Data: GeckoTerminal API v2 &amp; CoinGecko API v3 · Simulation Only (No Wallet Keys Required)</span>
+      </footer>
+    </div>
+
+    <!-- BYOK CoinGecko API Key Drawer -->
+    <div class="drawer-backdrop hidden" id="apiDrawerBackdrop"></div>
+    <aside class="api-drawer hidden" id="apiDrawer" aria-label="CoinGecko API Key Settings">
+      <div class="drawer-header">
+        <h3>CoinGecko BYOK API Key</h3>
+        <button class="icon-btn" id="closeApiDrawerBtn" type="button" aria-label="Close drawer">✕</button>
+      </div>
+      <div class="drawer-body">
+        <p class="drawer-note">
+          ArbLens works out-of-the-box with public GeckoTerminal v2 &amp; CoinGecko v3 endpoints (with automatic HTTP 429 fallback). Provide your own CoinGecko Demo or Pro API key for higher rate limits.
+        </p>
+
+        <div class="form-group">
+          <label class="micro-label" for="apiTierSelect">API Plan Tier</label>
+          <select id="apiTierSelect" class="select-input full-width">
+            <option value="demo">Demo API (api.coingecko.com)</option>
+            <option value="pro">Pro API (pro-api.coingecko.com)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="micro-label" for="apiKeyInput">CoinGecko API Key</label>
+          <input
+            type="password"
+            id="apiKeyInput"
+            class="text-input full-width mono"
+            placeholder="CG-xxxxxxxxxxxxxxxxxxxxxxxx"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="privacy-box">
+          <strong>Local-Only Storage:</strong> Your API key is stored exclusively in browser
+          <code>localStorage</code> and sent directly to CoinGecko's API headers. Never committed or relayed to third-party servers.
+        </div>
+
+        <div class="drawer-actions">
+          <button class="btn btn-primary" id="saveApiKeyBtn" type="button">Save &amp; Refresh Live Feed</button>
+          <button class="btn btn-danger-outline" id="clearApiKeyBtn" type="button">Clear Key</button>
+        </div>
+      </div>
+    </aside>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

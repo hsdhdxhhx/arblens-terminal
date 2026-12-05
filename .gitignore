@@ -1,0 +1,32 @@
+# Secrets & Env
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+
+# AI / Agent internal files
+.gemini/
+.claude/
+.cursor/
+.windsurf/
+.antigravity/
+.codex/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+SKILL.md
+.cursorrules
+transcript*.jsonl
+
+# OS / Build
+.DS_Store
+Thumbs.db
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+dist/
+build/
